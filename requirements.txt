@@ -1,0 +1,8 @@
+# Painel de análise (Streamlit). A API tem as próprias dependências em requirements-api.txt.
+streamlit>=1.50
+plotly>=6.0
+pandas>=2.2
+sqlalchemy>=2.0
+pydantic>=2.7
+pydantic-settings>=2.4
+pyjwt>=2.8

@@ -1,0 +1,29 @@
+# API + PostgreSQL.   SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(48))") docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: albuns
+      POSTGRES_PASSWORD: albuns
+      POSTGRES_DB: albuns
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U albuns -d albuns"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://albuns:albuns@db:5432/albuns
+      SECRET_KEY: ${SECRET_KEY:?defina SECRET_KEY (veja o comentário no topo deste arquivo)}
+    ports:
+      - "8000:8000"
+
+volumes:
+  pgdata:
