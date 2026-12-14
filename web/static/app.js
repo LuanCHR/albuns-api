@@ -4,6 +4,9 @@
 const $main = document.getElementById("main");
 const $nav = document.getElementById("nav");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Versão estática (GitHub Pages): sem servidor, lê os arquivos JSON gerados por `python -m app.export_static`.
+const STATIC = window.ALBUNS_STATIC || null;
+const asset = (path) => (STATIC ? path.replace(/^\//, "") : "/" + path.replace(/^\//, ""));
 
 // ---------- utilidades ----------
 function h(tag, props, ...kids) {
@@ -24,7 +27,17 @@ const store = {
 };
 let token = store.get("albuns.token");
 
+async function staticApi(path) {
+  const file = /^\/u\/[^/]+$/.test(path) ? "data/showcase.json"
+    : (path.match(/^\/u\/[^/]+\/playlists\/(\d+)$/) || []).length ? `data/playlists/${path.match(/(\d+)$/)[1]}.json` : null;
+  if (!file) throw new Error("Não encontrado.");
+  const res = await fetch(file);
+  if (!res.ok) throw new Error("Não encontrado.");
+  return res.json();
+}
+
 async function api(path, { method, body, form, json } = {}) {
+  if (STATIC) return staticApi(path);
   if (!method) method = body || form || json ? "POST" : "GET"; // quem manda dados sem dizer o método é POST
   const headers = {};
   if (token) headers.Authorization = "Bearer " + token;
@@ -90,7 +103,9 @@ function coverEl(spec, { reflex = true } = {}) {
   if (reflex) cover.append(h("div", { class: "reflex", "aria-hidden": "true" }, artOf(spec)));
   return cover;
 }
-const playlistSpec = (handle, p) => ({ label: p.name, own: p.has_cover ? `/u/${handle}/playlists/${p.id}/cover` : null, urls: p.covers });
+const playlistSpec = (handle, p) => ({ label: p.name, own: p.has_cover ? (STATIC ? p.cover_url : `/u/${handle}/playlists/${p.id}/cover`) : null, urls: p.covers });
+// endereço de uma vitrine ou de uma playlist dentro dela
+const vurl = (handle, pid) => (STATIC ? location.pathname : `/v/${encodeURIComponent(handle)}`) + (pid ? `?p=${pid}` : "");
 
 function tilt(card) {
   if (!matchMedia("(hover: hover)").matches || reduceMotion.matches) return;
@@ -106,10 +121,10 @@ function tilt(card) {
   card.addEventListener("pointerleave", () => { ["--ry", "--rx", "--mx", "--my"].forEach((k) => cover.style.removeProperty(k)); });
 }
 
-function avatarEl(handle, name, has, size = 40) {
+function avatarEl(handle, name, has, size = 40, src = null) {
   const box = h("span", { class: "avatar", style: `--s:${size}px`, "aria-hidden": "true" });
   const initial = () => box.replaceChildren(h("span", { text: ([...(name || "?").trim()][0] || "?").toUpperCase() }));
-  if (has) { const i = img(`/u/${encodeURIComponent(handle)}/avatar?v=${Date.now() % 100000}`, ""); i.addEventListener("error", initial, { once: true }); box.append(i); }
+  if (has) { const i = img(src || `/u/${encodeURIComponent(handle)}/avatar?v=${Date.now() % 100000}`, ""); i.addEventListener("error", initial, { once: true }); box.append(i); }
   else initial();
   return box;
 }
@@ -148,6 +163,7 @@ function renderNav(me) {
 let renderId = 0;
 async function render() {
   const id = ++renderId;
+  if (STATIC) { $nav.replaceChildren(); await showcase(STATIC.handle, id); if (id === renderId) document.title = pageTitle; return; }
   const path = location.pathname.replace(/\/+$/, "") || "/";
   let me = null;
   if (token) { try { me = await api("/auth/me"); } catch { me = null; } }
@@ -212,8 +228,10 @@ function drawGrid(data, from) {
       h("button", { class: "tab", role: "tab", type: "button", "aria-selected": String(tab === key), text: label, onclick: () => { tab = key; drawGrid(data); } })));
   const view = h("div", {},
     h("header", { class: "masthead" },
-      h("a", { class: "bigmark", href: "/", "data-link": true, "aria-label": "álbuns, página inicial" }, h("img", { src: "/static/logo.svg", alt: "" })),
-      h("div", { class: "owner" }, avatarEl(handle, data.name, data.has_avatar, 40),
+      STATIC
+        ? h("span", { class: "bigmark" }, h("img", { src: asset("static/logo.svg"), alt: "álbuns" }))
+        : h("a", { class: "bigmark", href: "/", "data-link": true, "aria-label": "álbuns, página inicial" }, h("img", { src: "/static/logo.svg", alt: "" })),
+      h("div", { class: "owner" }, avatarEl(handle, data.name, data.has_avatar, 40, STATIC ? data.avatar_url : null),
         h("p", {}, h("span", {}, "playlists e álbuns de ", h("strong", { text: data.name })),
           h("small", { text: data.bio || "Toque numa capa para ver as faixas." })))),
     tabs);
@@ -242,7 +260,7 @@ function drawGrid(data, from) {
 
 function openPlaylist(data, pl, card) {
   const source = card.querySelector(".cover");
-  history.pushState({}, "", `/v/${encodeURIComponent(data.handle)}?p=${pl.id}`);
+  history.pushState({}, "", vurl(data.handle, pl.id));
   const myId = ++renderId;
   transition(() => detail(data, pl, myId), source);
 }
@@ -260,10 +278,10 @@ async function detail(data, pl, id) {
     h("div", { class: "thumb" }, artOf({ url: t.image_url, label: t.album || t.title })),
     h("div", { class: "n" }, h("b", { text: t.title }), h("span", { text: t.artist + (t.album ? " · " + t.album : "") })),
     h("span", { class: "d", text: fmtDur(t.duration_ms) })));
-  const back = h("a", { class: "back", href: `/v/${encodeURIComponent(data.handle)}`, text: "‹ voltar" });
+  const back = h("a", { class: "back", href: vurl(data.handle), text: "‹ voltar" });
   back.addEventListener("click", (e) => {
     e.preventDefault();
-    history.pushState({}, "", `/v/${encodeURIComponent(data.handle)}`);
+    history.pushState({}, "", vurl(data.handle));
     const myId = ++renderId;
     transition(() => { if (myId === renderId) drawGrid(data, pl); }, cover);
   });

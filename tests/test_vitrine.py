@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import io
 
-from tests.conftest import make_user
+import pytest
+from sqlalchemy import select
+
+from tests.conftest import TODAY, make_user
 
 PLAYLIST_CSV = (
     "Track URI,Track Name,Artist URI(s),Artist Name(s),Album URI,Album Name,Album Image URL,"
@@ -311,3 +314,67 @@ def test_album_uri_invalido_e_descartado():
 
     t = TrackIn(title="x", artist="y", duration_ms=1000, album_uri="spotify:album:../../etc")
     assert t.album_uri is None
+
+
+# ---- exportação estática (GitHub Pages) ------------------------------------ #
+def test_exportacao_estatica_so_leva_o_que_e_publico(db, engine, tmp_path, monkeypatch):
+    import json
+
+    from sqlalchemy.orm import sessionmaker
+
+    from app import export_static
+    from app.models import Playlist
+    from app.seed import seed_demo
+
+    user = seed_demo(db, today=TODAY)
+    privada = db.scalars(select(Playlist).where(Playlist.owner_id == user.id)).first()
+    privada.is_public = False
+    comcapa = db.scalars(
+        select(Playlist).where(Playlist.owner_id == user.id, Playlist.is_public.is_(True))
+    ).first()
+    comcapa.cover_data, comcapa.cover_type = PNG, "image/png"
+    user.avatar_data, user.avatar_type = PNG, "image/png"
+    db.commit()
+    monkeypatch.setattr(export_static, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False))
+
+    out = tmp_path / "site"
+    stats = export_static.export("demo", out)
+
+    data = json.loads((out / "data" / "showcase.json").read_text(encoding="utf-8"))
+    ids = {p["id"] for p in data["playlists"]}
+    assert privada.id not in ids and stats["playlists"] == len(ids)
+    assert not (out / "data" / "playlists" / f"{privada.id}.json").exists()
+    assert data["avatar_url"].startswith("media/avatar.")
+    assert (out / data["avatar_url"]).read_bytes() == PNG
+    cover = next(p for p in data["playlists"] if p["id"] == comcapa.id)
+    assert (out / cover["cover_url"]).read_bytes() == PNG
+    for pid in ids:
+        assert (out / "data" / "playlists" / f"{pid}.json").exists()
+
+    # nada de e-mail ou senha em nenhum arquivo de dados
+    texto = " ".join(f.read_text(encoding="utf-8") for f in (out / "data").rglob("*.json"))
+    assert user.email not in texto and "password" not in texto and "hashed" not in texto
+
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert 'href="/' not in html and 'src="/static' not in html  # caminhos relativos
+    assert '"handle": "demo"' in (out / "static" / "config.js").read_text(encoding="utf-8")
+
+
+def test_exportacao_recusa_pasta_alheia_e_handle_inexistente(db, engine, tmp_path, monkeypatch):
+    from sqlalchemy.orm import sessionmaker
+
+    from app import export_static
+    from app.seed import seed_demo
+
+    seed_demo(db, today=TODAY)
+    monkeypatch.setattr(export_static, "SessionLocal", sessionmaker(bind=engine, expire_on_commit=False))
+
+    alheia = tmp_path / "documentos"
+    alheia.mkdir()
+    (alheia / "importante.txt").write_text("não apague")
+    with pytest.raises(SystemExit):
+        export_static.export("demo", alheia)
+    assert (alheia / "importante.txt").exists()
+
+    with pytest.raises(SystemExit):
+        export_static.export("ninguem", tmp_path / "site")

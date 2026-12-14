@@ -1,10 +1,10 @@
 [theme]
 base = "dark"
-primaryColor = "#F2B84B"
-backgroundColor = "#101216"
-secondaryBackgroundColor = "#181B21"
-textColor = "#F4F5F7"
-borderColor = "#2A2F39"
+primaryColor = "#A4BBFF"
+backgroundColor = "#141319"
+secondaryBackgroundColor = "#1C1A25"
+textColor = "#ECE9F2"
+borderColor = "#2C2A39"
 baseRadius = "0.5rem"
 
 [server]

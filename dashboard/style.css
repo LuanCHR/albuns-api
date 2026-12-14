@@ -1,14 +1,15 @@
-/* álbuns, painel de análise: identidade visual
+/* álbuns, painel de análise
  *
- * Fundo escuro, texto claro e um único acento âmbar (o "disco de vinil").
- * Tipografia: Bitter nos títulos e valores, DM Sans na interface (ambas em
- * static/fonts, licença OFL). Para trocar a paleta, mude só as variáveis abaixo.
+ * Mesmas cores e tipografia do site: fundo #141319, texto #ECE9F2, azul #A4BBFF.
+ * Bricolage Grotesque (a fonte do logo) nos títulos e DM Sans no resto; as duas
+ * ficam em static/fonts, licença OFL.
  */
 
 @font-face {
-  font-family: "Bitter Web";
-  src: url("/app/static/fonts/Bitter.ttf") format("truetype");
-  font-weight: 100 900;
+  font-family: "Bricolage Web";
+  src: url("/app/static/fonts/Bricolage.ttf") format("truetype");
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
   font-display: swap;
 }
 
@@ -20,13 +21,13 @@
 }
 
 :root {
-  --paper: #101216;
-  --surface: #181b21;
-  --ink: #f4f5f7;
-  --muted: #9aa1ae;
-  --rule: #2a2f39;
-  --accent: #f2b84b;
-  --display: "Bitter Web", "Bitter", Georgia, serif;
+  --bg: #141319;
+  --raised: #1c1a25;
+  --ink: #ece9f2;
+  --muted: #a9a5b8;
+  --rule: #2c2a39;
+  --blue: #a4bbff;
+  --head: "Bricolage Web", "Bricolage Grotesque", system-ui, sans-serif;
   --ui: "DM Sans Web", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -35,70 +36,79 @@ html, body, .stApp, .stApp button, .stApp input, .stApp textarea, .stApp label, 
   font-family: var(--ui) !important;
 }
 
-[data-testid="stHeader"] { background: var(--paper); }
+[data-testid="stHeader"] { background: var(--bg); }
 
 [data-testid="stMainBlockContainer"] {
-  max-width: 1180px;
-  padding-top: 4.2rem;
-  padding-bottom: 4rem;
+  max-width: 1080px;
+  padding: 3.4rem 1.5rem 5rem;
 }
 
-.stApp h1 {
-  font-family: var(--display) !important;
-  font-weight: 600;
-  font-size: 3.1rem;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-  padding: 0 0 0.2rem;
-  color: var(--ink);
+.stApp h1.brand { padding: 0 0 1.6rem; line-height: 0; }
+.stApp h1.brand img { height: 4.4rem; width: auto; display: block; }
+
+/* frase de abertura: o resumo em texto corrido, não em números soltos */
+.stApp p.lead, .stApp h2.sec-title {
+  font-family: var(--head) !important;
 }
 
-.stApp .page-sub {
-  margin: 0 0 1.2rem;
+.stApp .lead {
+  margin: 0 0 1.6rem;
+  max-width: 30em;
+  font-family: var(--head);
+  font-variation-settings: "wdth" 88;
+  font-weight: 500;
+  font-size: clamp(1.55rem, 3.2vw, 2.25rem);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
   color: var(--muted);
-  font-size: 1.05rem;
-  max-width: 62ch;
 }
+.stApp .lead b { font-weight: 800; color: var(--ink); }
+.stApp .lead u { text-decoration-thickness: 2px; text-underline-offset: 0.18em; text-decoration-color: var(--blue); }
 
-[class*="st-key-panel"] {
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  padding: 1.15rem 1.35rem 0.9rem;
-}
+/* seções: título e frase à esquerda, gráfico à direita, separadas por um fio */
+[class*="st-key-sec"] { border-top: 1px solid var(--rule); padding-top: 1.6rem; margin-top: 2.6rem; }
 
-.stApp .panel-title { margin: 0; font-weight: 600; font-size: 1.02rem; color: var(--ink); }
-.stApp .panel-note { margin: 0.15rem 0 0.4rem; font-size: 0.88rem; color: var(--muted); }
-
-.stApp .strip {
-  display: grid;
-  margin: 0.4rem 0 1rem;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.cell { padding: 1.05rem 1.35rem 1.1rem; border-left: 1px solid var(--rule); min-width: 0; }
-.cell:first-child { border-left: 0; }
-.cell-label { font-size: 0.92rem; font-weight: 500; color: var(--muted); }
-
-.cell-value {
-  margin-top: 0.35rem;
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
-  line-height: 1.15;
+.stApp .sec-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--head);
+  font-variation-settings: "wdth" 88;
+  font-weight: 700;
+  font-size: 1.55rem;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
   color: var(--ink);
-  font-variant-numeric: lining-nums tabular-nums;
-  white-space: nowrap;
 }
+.stApp .sec-text { margin: 0; max-width: 24ch; font-size: 1rem; line-height: 1.5; color: var(--muted); }
+.stApp .sec-text b { color: var(--ink); font-weight: 600; }
 
-.cell-note { margin-top: 0.2rem; font-size: 0.86rem; color: var(--muted); }
+/* capas das playlists (mesma ideia da vitrine) */
+.stApp .shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 1.6rem 1.2rem;
+  margin-top: 1.4rem;
+}
+.shelf .tile img { display: block; width: 100%; aspect-ratio: 1; border-radius: 3px; background: var(--raised); }
+.shelf .tile b { display: block; margin-top: 0.6rem; font-size: 0.95rem; font-weight: 700; line-height: 1.2; color: var(--ink); }
+.shelf .tile span { display: block; margin-top: 0.1rem; font-size: 0.85rem; color: var(--muted); }
 
-@media (max-width: 900px) {
-  .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cell:nth-child(3) { border-left: 0; }
-  .cell:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+/* pares de playlists parecidas */
+.stApp .pairs { margin: 0; padding: 0; list-style: none; }
+.pairs li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.9rem; align-items: center; padding: 0.85rem 0; border-top: 1px solid var(--rule); }
+.pairs li:first-child { border-top: 0; padding-top: 0.2rem; }
+.pairs .duo { display: flex; }
+.pairs .duo img { width: 2.9rem; height: 2.9rem; border-radius: 3px; display: block; }
+.pairs .duo img + img { margin-left: -0.9rem; box-shadow: -2px 0 0 var(--bg); }
+.pairs .names { min-width: 0; font-size: 0.97rem; line-height: 1.3; color: var(--ink); }
+.pairs .names span { color: var(--muted); }
+.pairs .bar { height: 3px; margin-top: 0.5rem; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.pairs .bar i { display: block; height: 100%; background: var(--blue); }
+.pairs .amount { text-align: right; font-size: 0.9rem; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+.pairs .amount b { color: var(--ink); font-weight: 700; }
+
+.stApp .source-note { margin: 2.6rem 0 0; font-size: 0.85rem; color: var(--muted); }
+
+@media (max-width: 760px) {
+  .stApp h1.brand img { height: 3.2rem; }
+  .stApp .sec-text { max-width: none; margin-bottom: 0.8rem; }
 }

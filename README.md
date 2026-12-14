@@ -11,7 +11,7 @@
 
 Esta não é a versão base do projeto. O álbuns original e as outras variações estão em [Sobre o projeto](#sobre-o-projeto).
 
-[**Ver o painel online**](https://albuns-api-chr.streamlit.app)
+[**Ver a vitrine**](https://luanchr.github.io/albuns-api/) · [**Ver o painel de análise**](https://albuns-api-chr.streamlit.app)
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -21,7 +21,7 @@ Esta não é a versão base do projeto. O álbuns original e as outras variaçõ
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![pandas](https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white)
-![testes](https://img.shields.io/badge/testes-82%20passando-0A9EDC?logo=pytest&logoColor=white)
+![testes](https://img.shields.io/badge/testes-84%20passando-0A9EDC?logo=pytest&logoColor=white)
 [![CI](https://github.com/LuanCHR/albuns-api/actions/workflows/tests.yml/badge.svg)](https://github.com/LuanCHR/albuns-api/actions)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
@@ -68,7 +68,7 @@ Foi pensado como o tipo de serviço que se espera de uma vaga júnior de back-en
 | Análise de dados | pandas: décadas, artistas, adições por mês e similaridade entre playlists |
 | Front-end | Página única sem frameworks (HTML, CSS e JavaScript), servida pela própria API: vitrine pública, detalhe da playlist e painel de importação |
 | Visualização | Painel em Streamlit com gráficos Plotly e visual próprio |
-| Qualidade | 82 testes, verificação de migrações e integração contínua (inclui PostgreSQL) |
+| Qualidade | 84 testes, verificação de migrações e integração contínua (inclui PostgreSQL) |
 | Infraestrutura | Dockerfile e `docker-compose` com API e banco |
 
 > **Sobre os dados.** Os exemplos de código e o painel usam uma conta **fictícia** (`python -m app.seed`): artistas, faixas e playlists são gerados a partir de listas de palavras, e nenhuma corresponde a música ou artista real. Os prints com capas de verdade são da minha própria biblioteca, e as capas pertencem aos respectivos artistas e gravadoras.
@@ -115,7 +115,9 @@ Este projeto **nunca acessa a conta do Spotify**. Cada pessoa exporta as suas pl
 
 ## A vitrine
 
-A página é uma só, servida pela própria API: `/` (início), `/v/{nome}` (vitrine pública) e `/painel` (conta, importação e playlists). Para testar, rode `python -m app.seed`, suba a API e abra `/v/demo`.
+Ela existe de duas formas: servida pela API (com conta, importação e painel) e como **site estático no GitHub Pages**, que é a que fica no ar: [luanchr.github.io/albuns-api](https://luanchr.github.io/albuns-api/). O site estático mostra a vitrine de exemplo, sem login; é só leitura, e o código é o mesmo da versão com API.
+
+A versão com API é uma página só, servida pela própria API: `/` (início), `/v/{nome}` (vitrine pública) e `/painel` (conta, importação e playlists). Para testar, rode `python -m app.seed`, suba a API e abra `/v/demo`.
 
 ![Vitrine](docs/screenshots/vitrine-real.png)
 
@@ -145,7 +147,7 @@ Mostra o que a pessoa mais ouve, de que época e quando adicionou cada faixa. Fu
 
 ![Painel completo](docs/screenshots/painel-analise.png)
 
-Cada gráfico responde a uma pergunta, e o acento âmbar marca a resposta: a década dominante, o artista líder, o mês de pico. A matriz de "playlists parecidas" usa o índice de Jaccard (faixas em comum ÷ faixas somadas das duas, sem repetir).
+O painel usa as cores e as fontes do site (a Bricolage Grotesque é a fonte do logo). Abre com uma frase que resume a biblioteca e segue por seções: as playlists em capas, a década dominante, os artistas que mais aparecem, o mês em que mais faixas entraram e as playlists que mais se parecem. Nos gráficos, o azul marca o maior valor. A semelhança entre playlists usa o índice de Jaccard (faixas em comum ÷ faixas somadas das duas, sem repetir).
 
 ## A API
 
@@ -343,6 +345,18 @@ Depois abra:
 >
 > No PowerShell, se a ativação do ambiente virtual for bloqueada, rode `Set-ExecutionPolicy -Scope Process Bypass` e tente de novo. Para os testes, instale `requirements-dev.txt` no lugar de `requirements-api.txt`.
 
+### Publicar a vitrine no GitHub Pages
+
+O Pages só serve arquivos, então a vitrine é exportada do banco para uma pasta com HTML, CSS, JS e JSON. Só entra o que é público (playlists marcadas como públicas, álbuns salvos, nome, bio e foto); e-mail e playlists ocultas ficam de fora.
+
+```bash
+python -m app.export_static --handle luan --out vitrine
+```
+
+- Sem a pasta `vitrine/` no repositório, o workflow `.github/workflows/pages.yml` publica a conta de exemplo.
+- Com a pasta `vitrine/` commitada, o workflow publica o que estiver nela.
+- Em **Settings > Pages**, escolha **GitHub Actions** como fonte.
+
 ### Importar as suas playlists
 
 1. Abra o [Exportify](https://exportify.net), entre com o Spotify e baixe os CSVs das playlists (e dos álbuns salvos, se quiser).
@@ -389,13 +403,13 @@ pytest
 |---|---:|---|
 | `test_playlists.py` | 13 | CRUD, isolamento entre usuários, faixas repetidas, paginação |
 | `test_metrics.py` | 11 | Todas as análises, inclusive biblioteca vazia e empates |
-| `test_vitrine.py` | 27 | Importação em lote, vitrine pública, playlist oculta, capas, foto de perfil, endereço único, busca de capas, páginas |
+| `test_vitrine.py` | 29 | Importação em lote, vitrine pública, playlist oculta, capas, foto de perfil, endereço único, busca de capas, páginas, exportação estática |
 | `test_import.py` | 10 | Leitura do CSV, linhas inválidas, arquivo grande, nome repetido |
 | `test_seed_and_stats.py` | 8 | Dados de exemplo, rotas de estatísticas, determinismo entre processos |
 | `test_auth.py` | 6 | Cadastro, login, token |
 | `test_security.py` | 6 | Senhas, tokens adulterados ou expirados, chave secreta |
-| `test_dashboard.py` | 1 | O painel abre sem erros |
-| **Total** | **82** | |
+| `test_dashboard.py` | 1 | O painel abre sem erros e mostra as seções |
+| **Total** | **84** | |
 
 A cada push e pull request, o GitHub Actions roda a suíte em Python 3.11, 3.12 e 3.13, confere se as migrações acompanham os modelos e aplica as migrações num PostgreSQL 16.
 
@@ -414,19 +428,21 @@ albuns-api/
 │   ├── security.py         # Senhas e tokens
 │   ├── deps.py             # Dependências (sessão, usuário logado)
 │   ├── seed.py             # Dados de exemplo
+│   ├── export_static.py    # Exporta a vitrine como site estático
 │   ├── routers/            # auth, playlists, stats, vitrine
 │   └── services/           # playlists, importação, biblioteca, imagens, capas do Spotify
 ├── web/                    # Vitrine: index.html, static/ (style.css, app.js, logo, fonte)
 ├── analysis/metrics.py     # Análises com pandas (funções puras)
 ├── dashboard/              # Painel Streamlit (app, gráficos, estilo, fontes)
+├── site/ ou vitrine/       # (gerado) vitrine estática para o GitHub Pages
 ├── migrations/             # Alembic
-├── tests/                  # 82 testes
+├── tests/                  # 84 testes
 ├── docs/
 │   ├── brand/              # Logotipo, banner, capa do LinkedIn, foto de perfil
 │   └── screenshots/        # Prints usados neste README
 ├── Dockerfile
 ├── docker-compose.yml
-└── .github/workflows/      # Integração contínua
+└── .github/workflows/      # Testes (tests.yml) e publicação no Pages (pages.yml)
 ```
 
 ## Identidade visual
@@ -450,4 +466,4 @@ O logotipo do álbuns é a palavra em minúsculas, pesada e apertada, usada semp
 
 ## Licença
 
-Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE). As fontes Bitter e DM Sans do painel e da vitrine são distribuídas sob a licença SIL OFL (cópias em `dashboard/static/fonts/` e `web/static/fonts/`).
+Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE). As fontes Bricolage Grotesque e DM Sans do painel e da vitrine são distribuídas sob a licença SIL OFL (cópias em `dashboard/static/fonts/` e `web/static/fonts/`).
